@@ -1,0 +1,10 @@
+{
+  "fonte": "Strawberry Mono", "fonte_titulo": "New Rocker", "cursor": "Strawberry", "cursor_tamanho": 36,
+  "destaque": ["olho-0", "olho-1", "olho-2", "olho-3", "olho-4", "olho-5"],
+  "doces": ["coracao-1", "coracao-2", "coracao-3", "estrela-0", "estrela-3", "estrela-5", "asa-0", "asa-1", "planeta-0", "planeta-5", "pirulito-0", "pirulito-4"],
+  "sombrios": ["caveira-1", "caveira-2", "caveira-3", "caveira-5", "raio-0", "raio-1", "raio-5", "gota-1", "gota-3", "gota-4"],
+  "voadores": ["asa-0", "asa-1"], "gota": "gota-1",
+  "vivos": 6, "vivo_olho": [0.5, 0.555],
+  "gigantes": ["olho-0-g", "olho-1-g", "caveira-3-g", "olho-4-g", "caveira-5-g", "caveira-1-g"],
+  "cores": { "fundo": "#0e080c", "calda": ["#8c1f50", "#d8488f", "#120b10"], "borda": "#ec8fc1" }
+}

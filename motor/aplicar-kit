@@ -1,0 +1,50 @@
+#!/bin/bash
+# Gancho theme-set: aplica as fontes e o cursor do kit do tema atual (kit/kit.json),
+# ou volta ao padrao quando o tema novo nao tem kit. Nao faz nada se ja estiver tudo certo.
+kit="$HOME/.local/state/omarchy/current/theme/kit"
+rule="$HOME/.config/fontconfig/conf.d/60-kit.conf"
+# O descanso de tela do kit substitui o do Omarchy (0 desliga o dele); sem kit, ele volta aos 150 s.
+idle_screensaver() {
+  local conf="$HOME/.config/omarchy/shell.json" new
+  [[ $(jq .idle.screensaver "$conf") == "$1" ]] && return
+  new=$(jq --argjson s "$1" '.idle.screensaver = $s' "$conf") && printf '%s\n' "$new" >"$conf"
+}
+gs() { gsettings "$1" org.gnome.desktop.interface "${@:2}"; }
+
+if [[ -f $kit/kit.json ]]; then
+  read_key() { jq -r --arg k "$1" '.[$k] // empty' "$kit/kit.json"; }
+  idle_screensaver 0
+  slug=$(<"$HOME/.local/state/omarchy/current/theme.name")
+  font=$(read_key fonte); title=$(read_key fonte_titulo); cursor=$(read_key cursor); size=$(read_key cursor_tamanho)
+  mkdir -p "$HOME/.local/share/fonts/kit-$slug" "$HOME/.local/share/icons" "${rule%/*}"
+  cp -u "$kit"/fontes/*.ttf "$HOME/.local/share/fonts/kit-$slug/"
+  cp -a "$kit/cursor/$cursor" "$HOME/.local/share/icons/"
+  # A fonte de titulo nao tem icones: eles vem da fonte principal do kit.
+  cat >"$rule" <<XML
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <match target="pattern">
+    <test name="family"><string>$title</string></test>
+    <edit name="family" mode="append" binding="strong"><string>$font</string></edit>
+  </match>
+  <alias><family>fantasy</family><prefer><family>$title</family></prefer></alias>
+</fontconfig>
+XML
+  fc-cache -f  # a pasta nova so aparece refazendo o cache todo
+  gs set font-name "$font 11"; gs set monospace-font-name "$font 11"
+  gs set cursor-theme "$cursor"; gs set cursor-size "$size"
+  hyprctl setcursor "$cursor" "$size" >/dev/null
+  systemctl --user set-environment "OMARCHY_MENU_FONT=$title" "XCURSOR_THEME=$cursor" "XCURSOR_SIZE=$size"
+elif [[ -f $rule ]]; then
+  idle_screensaver 150
+  rm "$rule"; fc-cache -f
+  font="JetBrainsMono Nerd Font"
+  for key in font-name monospace-font-name cursor-theme cursor-size; do gs reset "$key"; done
+  hyprctl setcursor default 24 >/dev/null
+  systemctl --user unset-environment OMARCHY_MENU_FONT XCURSOR_THEME XCURSOR_SIZE
+else
+  exit 0
+fi
+# Reinicia o shell, por isso so quando a fonte muda de verdade.
+[[ $(omarchy-font-current) == "$font" ]] || omarchy-font-set "$font"

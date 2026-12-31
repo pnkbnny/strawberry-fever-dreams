@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ber.papel",
+  "name": "Papel",
+  "version": "1.0.0",
+  "author": "ber",
+  "description": "Paper grain over the wallpaper, the bar and the apps Omarchy treats as part of the desktop",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" }
+}

@@ -1,0 +1,103 @@
+{
+  "display": {
+    "separator": "  ",
+    "key": {
+      "width": 59
+    },
+    "color": {
+      "keys": "38;2;236;143;193",
+      "output": "38;2;244;230;236"
+    },
+    "bar": {
+      "width": 12,
+      "char": {
+        "elapsed": "\u25a0",
+        "total": "\u00b7"
+      },
+      "border": {
+        "left": "",
+        "right": ""
+      }
+    },
+    "percent": {
+      "type": 3,
+      "color": {
+        "green": "38;2;216;72;143",
+        "yellow": "38;2;236;143;193",
+        "red": "38;2;229;57;79"
+      }
+    }
+  },
+  "modules": [
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;216;72;143m\u2665  \u001b[1;38;2;255;245;251mbem-vindo ao sonho febril\u001b[0;38;2;216;72;143m \u2665"
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;140;31;80m\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+    },
+    {
+      "type": "command",
+      "key": "\udb81\ude8c  sistema",
+      "text": "echo Omarchy $(omarchy-version)"
+    },
+    {
+      "type": "kernel",
+      "key": "\uf17c  kernel",
+      "format": "{release}"
+    },
+    {
+      "type": "wm",
+      "key": "\uf2d2  janelas",
+      "format": "{pretty-name} {version}"
+    },
+    {
+      "type": "shell",
+      "key": "\uf120  shell",
+      "format": "bash"
+    },
+    {
+      "type": "packages",
+      "key": "\udb80\udfd6  pacotes",
+      "format": "{all}"
+    },
+    {
+      "type": "font",
+      "key": "\uf031  fonte",
+      "format": "Strawberry Mono"
+    },
+    {
+      "type": "uptime",
+      "key": "\udb82\udd54  acordado"
+    },
+    "break",
+    {
+      "type": "cpu",
+      "key": "\uf4bc  cpu",
+      "format": "{name}"
+    },
+    {
+      "type": "gpu",
+      "key": "\udb80\udf79  gpu",
+      "detectionMethod": "pci",
+      "format": "{name}"
+    },
+    {
+      "type": "memory",
+      "key": "\udb80\udf5b  mem\u00f3ria",
+      "format": "{percentage-bar}  {used}"
+    },
+    {
+      "type": "disk",
+      "key": "\udb80\udeca  disco",
+      "folders": "/",
+      "format": "{size-percentage-bar}  {size-used}"
+    },
+    "break",
+    {
+      "type": "custom",
+      "format": "\u001b[38;2;140;31;80m\u25cf  \u001b[38;2;216;72;143m\u25cf  \u001b[38;2;236;143;193m\u25cf  \u001b[38;2;255;211;232m\u25cf  \u001b[38;2;255;245;251m\u25cf  \u001b[38;2;191;189;190m\u25cf"
+    }
+  ]
+}

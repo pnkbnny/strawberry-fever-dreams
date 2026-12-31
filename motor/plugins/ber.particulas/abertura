@@ -1,0 +1,31 @@
+#!/bin/bash
+# Abertura do terminal: titulo, heroi animado e o sistema ao lado, tudo do kit do tema atual. Qualquer tecla pula.
+dir="$HOME/.local/state/omarchy/current/theme/kit/abertura"
+[[ -t 0 && -t 1 && -r $dir/tempos ]] || exit 0
+[[ $1 == parada ]] && printf '\e[H\e[2J\e[3J'   # a janela mudou de tamanho: redesenha so o quadro final
+read -r rows cols < <(stty size)
+top=2; (( rows >= 32 && cols >= 90 )) && top=9
+(( cols >= 86 && rows >= 23 )) || exit 0
+
+mapfile -t info < <(fastfetch -c "$dir/fastfetch.jsonc" --logo none --pipe false 2>/dev/null)
+mapfile -t title <"$dir/titulo"; mapfile -t times <"$dir/tempos"
+saved=$(stty -g)
+trap 'stty "$saved"; printf "\e[?2026l\e[0m\e[?7h\e[?25h\e[%d;1H" $((top + 20))' EXIT
+trap 'exit 0' INT TERM
+stty -icanon -echo
+printf '\e[?25l\e[?7l\e[2J'
+last=$((${#times[@]} - 1)); shown=0
+[[ $1 == parada ]] && n=$last || n=0
+for ((; n <= last; n++)); do
+  read -t 0 && n=$last   # o que foi digitado fica para o shell
+  mapfile -t hero <"$dir/$(printf 'heroi-%02d' "$n")"
+  printf '\e[?2026h'
+  for i in "${!hero[@]}"; do printf '\e[%d;3H%s' $((top + i)) "${hero[i]}"; done
+  if ((top == 9)); then for i in "${!title[@]}"; do ((i <= n)) && printf '\e[%d;4H%s' $((i + 2)) "${title[i]}"; done; fi
+  # as linhas entram depois da queda, duas por quadro
+  ((n == last)) && upto=${#info[@]} || upto=$(((n - 4) * 2))
+  for ((; shown < upto && shown < ${#info[@]}; shown++)); do printf '\e[%d;46H%s\e[0m' $((top + 1 + shown)) "${info[shown]}"; done
+  printf '\e[?2026l'
+  ((n < last)) && sleep "${times[n]}"
+done
+exit 0

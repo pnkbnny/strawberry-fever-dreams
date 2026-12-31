@@ -1,0 +1,36 @@
+# Strawberry Fever Dreams: branco, rosa e prata sobre preto
+mode = "dark"
+
+accent = "#f2afce"
+selection = "#4a3440"
+muted = "#84757c"
+
+background = "#0c0a0b"
+dark_background = "#080708"
+darker_background = "#040304"
+lighter_background = "#231c20"
+
+foreground = "#f4e6ec"
+dark_foreground = "#ac9ea4"
+light_foreground = "#d1c3c9"
+bright_foreground = "#fff5fb"
+
+red = "#e5394f"
+yellow = "#f2cf8f"
+orange = "#ee6a45"
+green = "#9fd3b4"
+cyan = "#93cfe0"
+blue = "#9d9bee"
+magenta = "#de94ad"
+brown = "#7d4f5c"
+
+bright_red = "#ff6b70"
+bright_yellow = "#ffe3b0"
+bright_green = "#c0ecd0"
+bright_cyan = "#bbe8f4"
+bright_blue = "#c0beff"
+bright_magenta = "#fdcae1"
+
+# Bordas: contorno preto, prata, branco, rosa
+hyprland_active_border = "rgb(22121a) rgb(bfbdbe) rgb(ffffff) rgb(f2afce) rgb(ffffff) rgb(bfbdbe) rgb(22121a) 45deg"
+hyprland_inactive_border = "rgb(22121a) rgb(645b61) rgb(22121a) 45deg"

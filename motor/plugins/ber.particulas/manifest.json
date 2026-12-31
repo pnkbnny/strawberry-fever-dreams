@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "ber.particulas",
+  "name": "Adesivos",
+  "version": "1.0.0",
+  "author": "ber",
+  "description": "The theme kit in motion: bursts, drifting eyes, syrup on the bar, menu stickers and the screensaver",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "Botao.qml"
+  },
+  "barWidget": {
+    "displayName": "Adesivo do menu",
+    "description": "Opens the Omarchy menu",
+    "category": "Compositor",
+    "allowMultiple": false
+  }
+}

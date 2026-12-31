@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ber.vertical-background",
+  "name": "Vertical background",
+  "version": "1.0.0",
+  "author": "ber",
+  "description": "Gives portrait monitors the theme's vertical version of the current background",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" }
+}
