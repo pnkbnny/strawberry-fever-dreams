@@ -1,0 +1,19 @@
+{
+  "calm": "Tudo tranquilo", "busy.temp": "Está esquentando", "busy.cpu": "O processador está a mil",
+  "busy.gpu": "A placa de vídeo está a mil", "busy.mem": "A memória está quase cheia", "busy.disk": "O disco está muito ocupado",
+  "uptime": "ligado há %1 h %2 min", "cpu": "Processador", "gpu": "Vídeo", "mem": "Memória",
+  "temp.ok": "tranquilo", "temp.warm": "quente", "temp.hot": "muito quente", "mem.of": "%1 de %2 GB",
+  "apps": "Programas mais pesados", "apps.cpu": "cpu", "apps.mem": "memória", "disks": "Discos", "disk.system": "Sistema", "disk.free": "sobram %1 GB",
+  "net": "Internet", "net.down": "baixando", "net.up": "enviando", "net.off": "sem internet",
+  "app.quickshell": "Barra e menus", "app.Hyprland": "Janelas (Hyprland)",
+  "date": "dddd, d 'de' MMMM",
+  "weather": "Tempo",
+  "weather.off": "sem previsão agora",
+  "sky.clear": "céu limpo",
+  "sky.partly": "algumas nuvens",
+  "sky.cloudy": "nublado",
+  "sky.fog": "neblina",
+  "sky.rain": "chuva",
+  "sky.snow": "neve",
+  "sky.storm": "tempestade"
+}

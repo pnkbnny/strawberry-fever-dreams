@@ -12,6 +12,9 @@ Tema completo para [Omarchy](https://omarchy.org) 4 (Hyprland + Quickshell): pap
 - **Mouse**: 20 cursores
 - **Wallpapers**: 9, cada um com versão em pé
 - **Descanso de tela**: 7 animações, uma por monitor
+- **Painel**: relógio, calendário, previsão do tempo e uso do PC no fundo do monitor menor
+
+![Painel com relógio, calendário, previsão, morangos que enchem com o uso, programas, discos e internet](painel.jpg)
 
 ## Instalar
 
@@ -32,6 +35,7 @@ require("hypr.particulas")
 require("hypr.papel")
 hl.layer_rule({ match = { namespace = "^ber-particulas$" }, no_anim = true, animation = "none" })
 hl.layer_rule({ match = { namespace = "^ber-papel$" }, no_anim = true, animation = "none", order = -10 })
+hl.layer_rule({ match = { namespace = "^ber-painel$" }, no_anim = true, order = -20 })
 ```
 
 No fim de `~/.bashrc`, para a abertura do terminal:
@@ -47,7 +51,19 @@ for p in vertical-background particulas papel; do omarchy plugin enable ber.$p; 
 omarchy theme set strawberry-fever-dreams
 ```
 
-Trocar de tema desliga tudo e volta ao padrão do Omarchy.
+### Painel (opcional)
+
+```bash
+omarchy plugin enable ber.painel
+omarchy bar use ber.painel   # tira a barra do monitor do painel; com um monitor só, ela fica
+```
+
+- Aparece em português ou inglês, conforme o idioma do Omarchy.
+- Placa de vídeo: só NVIDIA; sem ela, esse quadro some. Temperaturas em °C.
+- A previsão vem do [Open-Meteo](https://open-meteo.com) a cada 30 min, para o local escolhido no clima do Omarchy ou, sem um, o da sua rede (`geo.omarchy.org`).
+- Desligar: `omarchy bar reset` e `omarchy plugin disable ber.painel`.
+
+Trocar de tema desliga os efeitos e volta ao padrão do Omarchy. O painel continua, com as cores do tema novo e sem os adesivos.
 
 ## Créditos
 

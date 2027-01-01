@@ -1,0 +1,19 @@
+{
+  "calm": "All calm", "busy.temp": "It's running hot", "busy.cpu": "The processor is working hard",
+  "busy.gpu": "The graphics card is working hard", "busy.mem": "Memory is almost full", "busy.disk": "The disk is very busy",
+  "uptime": "on for %1 h %2 min", "cpu": "Processor", "gpu": "Graphics", "mem": "Memory",
+  "temp.ok": "calm", "temp.warm": "warm", "temp.hot": "too hot", "mem.of": "%1 of %2 GB",
+  "apps": "Heaviest apps", "apps.cpu": "cpu", "apps.mem": "memory", "disks": "Disks", "disk.system": "System", "disk.free": "%1 GB left",
+  "net": "Internet", "net.down": "download", "net.up": "upload", "net.off": "offline",
+  "app.quickshell": "Omarchy bar and menus", "app.Hyprland": "Desktop (Hyprland)",
+  "date": "dddd, MMMM d",
+  "weather": "Weather",
+  "weather.off": "no forecast right now",
+  "sky.clear": "clear",
+  "sky.partly": "partly cloudy",
+  "sky.cloudy": "cloudy",
+  "sky.fog": "foggy",
+  "sky.rain": "rain",
+  "sky.snow": "snow",
+  "sky.storm": "storm"
+}
