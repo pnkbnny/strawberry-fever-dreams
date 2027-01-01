@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Prints one JSON line of system readings every 2 s. `--test` checks the parsing."""
-import glob, json, os, re, subprocess, sys, threading, time, urllib.request
+"""Prints one JSON line of system readings every 2 s, and closes what it is told to on stdin:
+{"apps": [ids]} or {"pid": "123", "start": "456"}, with "force": true to kill. `--test` checks the parsing."""
+import glob, json, os, re, signal, subprocess, sys, threading, time, urllib.request
 
 APP = re.compile(r'^app-(?:(?:Hyprland|gnome|flatpak)-)?(.+?)(?:-[0-9a-f]{8}|-\d+|@[^.]*)?\.(?:scope|service)$')
 PAGE, TICK = os.sysconf('SC_PAGE_SIZE'), os.sysconf('SC_CLK_TCK')
-gpu, disks, weather = {}, [], {}
+gpu, gpu_procs, disks, weather = {}, {}, [], {}
+latest = {}  # (pid, start time) -> process, as last printed
+# Closing one of these takes the session down with it.
+VITAL = re.compile(r'systemd|\(sd-pam\)|Hyprland|start-hyprland|hyprland-|quickshell|omarchy-|uwsm|Xwayland|dbus-|pipewire|wireplumber|xdg-|gnome-keyring|polkit|login|sshd')
 
 
 def read(path):
@@ -22,18 +26,68 @@ def app_id(cgroup):
 
 def watch_gpu():
     # shortcut: NVIDIA only, read amdgpu's gpu_busy_percent when the card changes
+    keys = {'use': 'utilization.gpu', 'temp': 'temperature.gpu', 'used': 'memory.used', 'total': 'memory.total', 'power': 'power.draw', 'clock': 'clocks.gr', 'fan': 'fan.speed'}
+    # it ends by itself when the computer sleeps
+    for line in stream(['nvidia-smi', '--query-gpu=' + ','.join(keys.values()), '--format=csv,noheader,nounits', '-lms', '2000']):
+        found = {}
+        for key, value in zip(keys, line.split(',')):
+            try:
+                found[key] = float(value)
+            except ValueError:  # a reading this card does not have
+                found[key] = None
+        if found.get('use') is not None and found.get('temp') is not None:
+            gpu.update(found)
+    gpu.clear()
+
+
+def watch_gpu_procs():
+    for line in stream(['nvidia-smi', 'pmon', '-s', 'um', '-d', '2']):
+        f = line.split()
+        if len(f) > 9 and f[1].isdigit():
+            gpu_procs[f[1]] = (int(f[3]) if f[3].isdigit() else 0, int(f[9]) * 1048576 if f[9].isdigit() else 0, time.monotonic())
+
+
+def again(watch):
+    def forever():
+        while True:
+            watch()
+            time.sleep(10)
+    return forever
+
+
+def stream(command):
     try:
-        p = subprocess.Popen(['nvidia-smi', '--query-gpu=utilization.gpu,temperature.gpu', '--format=csv,noheader,nounits', '-lms', '2000'],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        yield from subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
     except OSError:
         return
-    for line in p.stdout:
-        try:
-            use, temp = (float(x) for x in line.split(','))
-            gpu.update(use=use, temp=temp)
-        except ValueError:
-            gpu.clear()
-    gpu.clear()
+
+
+def drive_of(dev):
+    """The physical drive behind a mounted device: through encryption, then from the partition to its disk."""
+    name = os.path.basename(os.path.realpath(dev))
+    while True:
+        below = glob.glob(f'/sys/class/block/{name}/slaves/*')
+        if not below:
+            break
+        name = os.path.basename(below[0])
+    path = os.path.realpath('/sys/class/block/' + name)
+    return os.path.basename(os.path.dirname(path) if os.path.exists(path + '/partition') else path)
+
+
+def drive_times(text):
+    """Each drive's bytes read, bytes written and milliseconds busy."""
+    return {f[2]: (int(f[5]) * 512, int(f[9]) * 512, int(f[12])) for f in map(str.split, text.splitlines()) if len(f) > 12}
+
+
+def drives(then, now, span):
+    out = {}
+    for disk in list(disks):
+        a, b = then.get(disk['drive']), now.get(disk['drive'])
+        if a and b:
+            row = out.setdefault(disk['drive'], {'names': [], 'read': max(0, b[0] - a[0]) / span, 'write': max(0, b[1] - a[1]) / span, 'use': min(100, max(0, b[2] - a[2]) / span / 10)})
+            row['names'].append(disk['name'])
+    rows = list(out.values())
+    return {'use': max((r['use'] for r in rows), default=0), 'read': sum(r['read'] for r in rows), 'write': sum(r['write'] for r in rows), 'drives': rows}
 
 
 def watch_disks():
@@ -52,7 +106,7 @@ def watch_disks():
                 continue
             total = s.f_blocks * s.f_frsize
             if total:
-                found.append({'name': '' if where == '/' else os.path.basename(where)[:40], 'free': s.f_bavail * s.f_frsize, 'total': total})
+                found.append({'name': '' if where == '/' else os.path.basename(where)[:40], 'drive': drive_of(dev), 'path': where, 'free': s.f_bavail * s.f_frsize, 'total': total})
         disks[:] = found[:4]
         time.sleep(30)
 
@@ -106,8 +160,18 @@ def cpu_temp():
 
 
 def cpu_times():
-    v = [int(x) for x in read('/proc/stat').split('\n', 1)[0].split()[1:9]]
-    return sum(v), v[3] + v[4]
+    """(total, idle) ticks of the whole processor, then of each core."""
+    out = []
+    for line in read('/proc/stat').splitlines():
+        if not line.startswith('cpu'):
+            break
+        v = [int(x) for x in line.split()[1:9]]
+        out.append((sum(v), v[3] + v[4]))
+    return out
+
+
+def busy(then, now):
+    return 100 * (1 - (now[1] - then[1]) / max(1, now[0] - then[0]))
 
 
 def net_bytes():
@@ -126,43 +190,114 @@ def processes():
             name, rest = stat[stat.index('(') + 1:stat.rindex(')')], stat[stat.rindex(')') + 2:].split()
             if rest[1] == '2' or pid == '2':  # kernel threads
                 continue
+            key, old = (pid, rest[19]), latest.get((pid, rest[19]))
             mem = read(f'/proc/{pid}/statm').split()
-            app = app_id(read(f'/proc/{pid}/cgroup'))
+            if not old or old['name'] != name:  # what never changes is read once
+                group = read(f'/proc/{pid}/cgroup')
+                kind = re.search(r'--type=([a-z-]+)', read(f'/proc/{pid}/cmdline').replace('\0', ' '))
+                mine = os.stat(f'/proc/{pid}').st_uid == os.getuid()
+                old = {'name': name, 'app': app_id(group), 'kind': kind[1] if kind else '',
+                       'lock': not mine or bool(VITAL.match(name)) or 'wayland-wm@' in group or pid in (str(os.getpid()), str(os.getppid()))}
         except (OSError, ValueError):
             continue
+        try:
+            io = [int(line.split()[1]) for line in read(f'/proc/{pid}/io').splitlines() if line.startswith(('read_bytes', 'write_bytes'))]
+        except OSError:  # someone else's
+            io = [0, 0]
         # Shared pages are left out, or Chrome would count the same memory once per tab.
-        out[pid, rest[19]] = (app or name, bool(app), int(rest[11]) + int(rest[12]), (int(mem[1]) - int(mem[2])) * PAGE)
+        out[key] = {**old, 'ticks': int(rest[11]) + int(rest[12]), 'mem': (int(mem[1]) - int(mem[2])) * PAGE, 'core': int(rest[36]), 'io': io}
     return out
 
 
+def send(pid, start, sig):
+    """Signals a process only if it is still the one that was listed: pids get reused."""
+    try:
+        fd = os.pidfd_open(int(pid))
+    except OSError:
+        return
+    try:
+        stat = read(f'/proc/{pid}/stat')
+        if stat[stat.rindex(')') + 2:].split()[19] == start:
+            signal.pidfd_send_signal(fd, sig)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def close(order):
+    procs, force = dict(latest), order.get('force') is True
+    if 'apps' in order:
+        chosen = [k for k, p in procs.items() if p['app'] in order['apps'] and not p['lock']]
+    else:
+        chosen = [k for k in [(order.get('pid'), order.get('start'))] if k in procs and not procs[k]['lock']]
+    if 'apps' in order and not force:
+        # Ask its windows first, so the app can offer to save.
+        pids = {int(pid) for pid, _ in chosen}
+        try:
+            windows = json.loads(subprocess.run(['hyprctl', 'clients', '-j'], capture_output=True, timeout=5).stdout)
+            windows = [w['address'] for w in windows if w['pid'] in pids and re.fullmatch('0x[0-9a-f]+', w['address'])]
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+            windows = []
+        for address in windows:
+            subprocess.run(['hyprctl', 'dispatch', f'hl.dsp.window.close({{ window = "address:{address}" }})'], capture_output=True, timeout=5)
+        if windows:
+            return
+    for key in chosen:
+        send(*key, signal.SIGKILL if force else signal.SIGTERM)
+
+
+def orders():
+    for line in sys.stdin:
+        try:
+            close(json.loads(line))
+        except (ValueError, TypeError, AttributeError, subprocess.TimeoutExpired) as e:
+            print('order failed:', e, file=sys.stderr)
+
+
 def main():
-    for f in (watch_gpu, watch_disks, watch_weather):
+    global latest
+    for f in (again(watch_gpu), again(watch_gpu_procs), watch_disks, watch_weather, orders):
         threading.Thread(target=f, daemon=True).start()
-    cpu, net, procs, then = cpu_times(), net_bytes(), processes(), time.monotonic()
+    cpu, net, drive, then = cpu_times(), net_bytes(), drive_times(read('/proc/diskstats')), time.monotonic()
+    latest = processes()
     time.sleep(1)
     while True:
-        cpu2, net2, procs2, now = cpu_times(), net_bytes(), processes(), time.monotonic()
+        cpu2, net2, drive2, procs, now = cpu_times(), net_bytes(), drive_times(read('/proc/diskstats')), processes(), time.monotonic()
         span = now - then
-        total = max(1, cpu2[0] - cpu[0])
-        info = dict(line.split(':') for line in read('/proc/meminfo').splitlines())
-        ram, free = (int(info[k].split()[0]) * 1024 for k in ('MemTotal', 'MemAvailable'))
-        apps = {}
-        for key, (name, is_app, ticks, mem) in procs2.items():
-            a = apps.setdefault(name, {'id': name, 'app': is_app, 'cpu': 0, 'mem': 0})
-            a['cpu'] += max(0, ticks - procs[key][2]) / TICK / span / os.cpu_count() * 100 if key in procs else 0
-            a['mem'] += mem
-        heavy = sorted(apps.values(), key=lambda a: a['cpu'] + a['mem'] / ram * 100, reverse=True)[:12]
+        info = {k: int(v.split()[0]) * 1024 for k, v in (line.split(':') for line in read('/proc/meminfo').splitlines())}
+        ram, free = info['MemTotal'], info['MemAvailable']
+        apps, rows = {}, []
+        for key, p in procs.items():
+            use = max(0, p['ticks'] - latest[key]['ticks']) / TICK / span / os.cpu_count() * 100 if key in latest else 0
+            got, put = (max(0, b - a) / span for a, b in zip(latest[key]['io'], p['io'])) if key in latest else (0, 0)
+            sm, vram, seen = gpu_procs.get(key[0], (0, 0, 0))
+            if now - seen > 6:
+                sm = vram = 0
+            name = p['app'] or p['name']
+            a = apps.setdefault(name, {'id': name, 'app': bool(p['app']), 'cpu': 0, 'mem': 0, 'lock': True})
+            a['cpu'] += use
+            a['mem'] += p['mem']
+            a['lock'] = a['lock'] and (p['lock'] or not p['app'])
+            if use > 0.05 or p['mem'] > 20e6 or vram or got or put:
+                rows.append({'pid': key[0], 'start': key[1], 'name': p['name'], 'kind': p['kind'], 'app': p['app'] or '', 'lock': p['lock'],
+                             'cpu': round(use, 2), 'mem': p['mem'], 'core': p['core'], 'gpu': sm, 'vram': vram, 'read': got, 'write': put})
+        latest = procs
+        weight = lambda a: a['cpu'] + a['mem'] / ram * 100
         try:
             io = float(re.search(r'full avg10=([\d.]+)', read('/proc/pressure/io'))[1])
         except (OSError, TypeError):
             io = 0
         same = net and net2 and net[0] == net2[0]
         print(json.dumps({
-            'cpu': {'use': 100 * (1 - (cpu2[1] - cpu[1]) / total), 'temp': cpu_temp()},
-            'gpu': dict(gpu) or None, 'mem': {'used': ram - free, 'total': ram}, 'io': io, 'disks': disks, 'weather': dict(weather) or None, 'apps': heavy,
+            'cpu': {'use': busy(cpu[0], cpu2[0]), 'temp': cpu_temp(), 'cores': [round(busy(a, b)) for a, b in zip(cpu[1:], cpu2[1:])]},
+            'gpu': dict(gpu) or None, 'io': io, 'disk': drives(drive, drive2, span), 'disks': disks, 'weather': dict(weather) or None,
+            'mem': {'used': ram - free, 'total': ram, 'cache': max(0, free - info['MemFree']), 'free': info['MemFree'],
+                    'swap': info['SwapTotal'] - info['SwapFree'], 'swapTotal': info['SwapTotal']},
+            'apps': sorted(apps.values(), key=weight, reverse=True)[:40], 'procs': sorted(rows, key=lambda r: weight(r) + (r['read'] + r['write']) / 1e6, reverse=True)[:120],
             'net': {'down': max(0, net2[1] - net[1]) / span, 'up': max(0, net2[2] - net[2]) / span} if same else None,
             'uptime': float(read('/proc/uptime').split()[0])}), flush=True)
-        cpu, net, procs, then = cpu2, net2, procs2, now
+        cpu, net, drive, then = cpu2, net2, drive2, now
         time.sleep(2)
 
 
@@ -175,6 +310,11 @@ if '--test' in sys.argv:
         '0::/system.slice/avahi-daemon.service': None, '0::/': None}.items():
         assert app_id(given) == want, (given, app_id(given))
     assert [sky(c) for c in (0, 2, 3, 45, 61, 80, 75, 86, 95, 99)] == ['clear', 'partly', 'cloudy', 'fog', 'rain', 'rain', 'snow', 'snow', 'storm', 'storm']
+    a = drive_times(' 8 0 sda 1 0 100 5 1 0 200 5 0 1000 9 0 0')
+    b = drive_times(' 8 0 sda 1 0 2100 5 1 0 4200 5 0 2000 9 0 0')
+    disks[:] = [{'name': '', 'drive': 'sda'}, {'name': 'x', 'drive': 'sda'}, {'name': 'y', 'drive': 'gone'}]
+    assert drives(a, b, 2) == {'use': 50, 'read': 512000, 'write': 1024000, 'drives': [{'names': ['', 'x'], 'read': 512000, 'write': 1024000, 'use': 50}]}
+    assert VITAL.match('Hyprland') and VITAL.match('quickshell') and not VITAL.match('chrome') and not VITAL.match('steam')
     print('ok')
 else:
     try:

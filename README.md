@@ -59,6 +59,8 @@ omarchy bar use ber.painel   # tira a barra do monitor do painel; com um monitor
 ```
 
 - Aparece em português ou inglês, conforme o idioma do Omarchy.
+- Clique em processador, vídeo, memória ou disco para ver os detalhes e quem está usando; o ✕ fecha o programa, depois de perguntar.
+- Clique no relógio para alarmes e timers. Eles tocam com o PC no mudo e o acordam se estiver suspenso, mas não com ele desligado. O som pode ser um dos 5 prontos, um arquivo ou um link do YouTube (com `yt-dlp`; o YouTube às vezes recusa).
 - Placa de vídeo: só NVIDIA; sem ela, esse quadro some. Temperaturas em °C.
 - A previsão vem do [Open-Meteo](https://open-meteo.com) a cada 30 min, para o local escolhido no clima do Omarchy ou, sem um, o da sua rede (`geo.omarchy.org`).
 - Desligar: `omarchy bar reset` e `omarchy plugin disable ber.painel`.
