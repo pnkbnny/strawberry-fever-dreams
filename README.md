@@ -65,6 +65,16 @@ omarchy bar use ber.painel   # tira a barra do monitor do painel; com um monitor
 - A previsão vem do [Open-Meteo](https://open-meteo.com) a cada 30 min, para o local escolhido no clima do Omarchy ou, sem um, o da sua rede (`geo.omarchy.org`).
 - Desligar: `omarchy bar reset` e `omarchy plugin disable ber.painel`.
 
+### Virar página ao trocar de workspace (opcional)
+
+Precisa do Hyprland com configuração em Lua. Depois de `require("hypr.papel")`, em `~/.config/hypr/hyprland.lua`, ponha `require("hypr.virada")` e ligue:
+
+```bash
+omarchy plugin enable ber.virada
+```
+
+A troca espera uma foto da tela (cerca de 0,1 s). De ou para uma janela em tela cheia, ela é imediata. Desligar: `omarchy plugin disable ber.virada`.
+
 Trocar de tema desliga os efeitos e volta ao padrão do Omarchy. O painel continua, com as cores do tema novo e sem os adesivos.
 
 ## Créditos

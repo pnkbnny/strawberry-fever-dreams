@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "ber.virada",
+  "name": "Virada de página",
+  "version": "1.0.0",
+  "author": "ber",
+  "description": "Changing workspace turns the screen like the page of a notebook",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" }
+}
